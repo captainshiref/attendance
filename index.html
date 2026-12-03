@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حضور الأكاديمية</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f3f4f6;color:#111;font-size:17px}
+header{background:#111827;color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0 0 8px;font-size:19px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,textarea,button,select{font:inherit}
+input[type=date]{padding:6px;border-radius:8px;border:0}
+.tabs{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.tab{flex:1;min-width:84px;padding:8px 6px;border:0;border-radius:8px;background:#374151;color:#fff;font-size:15px}
+.tab.on{background:#f59e0b;color:#111;font-weight:bold}
+main{padding:10px;max-width:760px;margin:auto}
+.sum{background:#fff;border-radius:10px;padding:10px;margin-bottom:10px;line-height:1.8}
+.sum b.g{color:#15803d}.sum b.r{color:#b91c1c}.sum b.o{color:#b45309}
+.p{background:#fff;border-radius:10px;padding:10px;margin-bottom:8px;border-right:6px solid #d1d5db}
+.p.pr{border-color:#16a34a}.p.ab{border-color:#dc2626}.p.un{border-color:#f59e0b}
+.nm{font-weight:bold}
+.hist{font-size:14px;color:#555}
+.btns{display:flex;gap:8px;margin-top:8px}
+.btns button{flex:1;padding:12px;border:2px solid #ccc;border-radius:10px;background:#fff;font-size:17px}
+.btns .y.on{background:#16a34a;color:#fff;border-color:#16a34a}
+.btns .n.on{background:#dc2626;color:#fff;border-color:#dc2626}
+.ph{width:100%;margin-top:8px;padding:8px;border:1px solid #ccc;border-radius:8px;direction:ltr;text-align:right}
+.warn{font-size:13px;color:#b45309}
+.box{background:#fff;border-radius:10px;padding:10px;margin:12px 0}
+.box h2{margin:0 0 8px;font-size:18px}
+textarea{width:100%;min-height:90px;padding:8px;border:1px solid #ccc;border-radius:8px}
+.wa{display:block;text-align:center;background:#25d366;color:#fff;text-decoration:none;padding:11px;border-radius:10px;margin-top:6px;font-weight:bold}
+.wa.no{background:#9ca3af}
+.sm{padding:10px 12px;border:0;border-radius:8px;background:#111827;color:#fff;margin:4px 0}
+.am{border-top:1px solid #eee;padding:8px 0}
+.note{font-size:14px;color:#555}
+.empty{background:#fff;border-radius:10px;padding:16px;text-align:center;color:#555}
+</style>
+</head>
+<body>
+<header>
+<h1>🥊 حضور الأكاديمية</h1>
+<div class="row"><span>تاريخ الحصة:</span><input type="date" id="date"></div>
+<div class="tabs" id="tabs"></div>
+</header>
+<main>
+<div class="sum" id="sum"></div>
+<div id="list"></div>
+<div class="box" id="absBox"></div>
+<div class="box">
+<h2>نص رسالة الغياب</h2>
+<div class="note">اكتب اللي تحبه. {الاسم} و{التاريخ} بيتبدلوا لوحدهم.</div>
+<textarea id="tpl"></textarea>
+<button class="sm" id="resetTpl">رجّع النص الأصلي</button>
+</div>
+<div class="box">
+<h2>إضافة لاعب</h2>
+<div class="row"><input id="newName" placeholder="اسم اللاعب" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:8px"><button class="sm" id="addP">إضافة للمجموعة المفتوحة</button></div>
+</div>
+<div class="box">
+<h2>نسخة احتياطية</h2>
+<div class="note">البيانات محفوظة على الجهاز ده. احفظ نسخة كل فترة، وارجعها لو غيرت جهاز أو مسحت المتصفح.</div>
+<button class="sm" id="save">💾 حفظ نسخة</button>
+<button class="sm" id="restoreBtn">📂 استرجاع نسخة</button>
+<input type="file" id="file" accept=".json,application/json" style="display:none">
+</div>
+<p class="note">واتساب مش بيسمح لأي صفحة تبعت من رقمك. الزرار بيفتح واتساب والرسالة مكتوبة، وانت بتدوس إرسال.</p>
+</main>
+<script>
+var G=[
+{id:"g1",name:"المجموعة الأولى",days:"الخميس 7:00–8:00 م، الاثنين 6:00–7:30 م"},
+{id:"g2",name:"المجموعة الثانية",days:"الخميس 8:00–9:30 م، الاثنين 7:30–9:00 م"},
+{id:"g3",name:"المجموعة الثالثة",days:"الخميس 9:30–11:00 م، الاثنين 9:00–10:30 م"},
+{id:"gg",name:"فريق البنات",days:"الاثنين 4:30 م، الأربعاء 7:00 م"}];
+var SEED={g1:[],g2:[],g3:[],gg:[]};
+var FLAG={};
+var TPL0="مساء الخير 🌷\nلاحظنا إن {الاسم} مجاش تمرين {التاريخ}. خير إن شاء الله؟\nنتمنى نشوف {الاسم} معانا في الحصة الجاية 🥊\nكابتن شريف";
+var KEY="sa_attendance_v1";
+var REM=[];
+var DEF={};
+var S=load();
+if(S.roster!==2){S.players=S.players.filter(function(p){return REM.indexOf(p.name)<0});S.roster=2}
+if(S.dflt!==2){S.players.forEach(function(p){if(DEF[p.name]&&!p.phone)p.phone=DEF[p.name]});S.dflt=2;persist()}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.players)return d}catch(e){}
+var ps=[],n=0;G.forEach(function(g){SEED[g.id].forEach(function(x){if(REM.indexOf(x)>=0)return;ps.push({id:"p"+(++n),name:x,g:g.id,phone:""})})});
+return{players:ps,att:{},tpl:TPL0,next:n+1}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(S))}
+var cur="g1";
+var $=function(i){return document.getElementById(i)};
+var dEl=$("date");
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+dEl.value=today();
+function dAr(){var p=dEl.value.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function key(){return dEl.value+"|"+cur}
+function mark(id,v){var k=key();S.att[k]=S.att[k]||{};if(S.att[k][id]===v)delete S.att[k][id];else S.att[k][id]=v;persist();render()}
+function hist(id){var a=0,b=0;for(var k in S.att){var v=S.att[k][id];if(v==="p")a++;else if(v==="a")b++}return[a,b]}
+function phoneWa(p){var d=(p||"").replace(/[^0-9]/g,"");if(d.indexOf("00")===0)d=d.slice(2);else if(d.charAt(0)==="0")d="20"+d.slice(1);return d.length>=10?d:""}
+function msg(name){return(S.tpl||TPL0).split("{الاسم}").join(name).split("{التاريخ}").join(dAr())}
+function esc(t){return t.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function render(){
+$("tabs").innerHTML=G.map(function(g){return'<button class="tab'+(g.id===cur?" on":"")+'" onclick="cur=\''+g.id+'\';render()">'+g.name+"</button>"}).join("");
+var g=G.filter(function(x){return x.id===cur})[0];
+var ps=S.players.filter(function(p){return p.g===cur});
+var rec=S.att[key()]||{};var pr=0,ab=0;
+ps.forEach(function(p){if(rec[p.id]==="p")pr++;else if(rec[p.id]==="a")ab++});
+var un=ps.length-pr-ab;
+$("sum").innerHTML='<b>'+g.name+'</b> · '+g.days+'<br>العدد: <b>'+ps.length+'</b> · حاضر: <b class="g">'+pr+'</b> · غائب: <b class="r">'+ab+'</b> · لسه متعلمش: <b class="o">'+un+'</b>';
+if(!ps.length){$("list").innerHTML='<div class="empty">المجموعة دي فاضية. اضغط "استرجاع نسخة" تحت واختار ملف الأسماء، أو أضف لاعب يدوي.</div>'}
+else $("list").innerHTML=ps.map(function(p){var v=rec[p.id];var h=hist(p.id);
+return'<div class="p '+(v==="p"?"pr":v==="a"?"ab":"un")+'"><div class="nm">'+esc(p.name)+(v?"":' <span class="warn">· لسه</span>')+'</div>'
++(FLAG[p.name]?'<div class="warn">⚠ '+FLAG[p.name]+'</div>':'')
++'<div class="hist">حضر '+h[0]+' · غاب '+h[1]+'</div>'
++'<div class="btns"><button class="y'+(v==="p"?" on":"")+'" onclick="mark(\''+p.id+'\',\'p\')">✅ حاضر</button><button class="n'+(v==="a"?" on":"")+'" onclick="mark(\''+p.id+'\',\'a\')">❌ غائب</button></div>'
++'<input class="ph" type="tel" inputmode="tel" placeholder="رقم الموبايل (01xxxxxxxxx)" value="'+esc(p.phone||"")+'" onchange="setPh(\''+p.id+'\',this.value)"></div>'}).join("");
+var abs=ps.filter(function(p){return rec[p.id]==="a"});
+$("absBox").innerHTML='<h2>رسايل الغياب ('+abs.length+')</h2>'+(abs.length?abs.map(function(p){var w=phoneWa(p.phone);var t=msg(p.name);
+return'<div class="am"><b>'+esc(p.name)+'</b><div class="note" style="white-space:pre-wrap">'+esc(t)+'</div>'
++(w?'<a class="wa" target="_blank" rel="noopener" href="https://wa.me/'+w+'?text='+encodeURIComponent(t)+'">افتح واتساب والرسالة جاهزة</a>':'<a class="wa no">اكتب رقمه فوق الأول</a>')+'</div>'}).join(""):'<div class="note">مفيش غياب متعلّم في الحصة دي.</div>')}
+function setPh(id,v){S.players.forEach(function(p){if(p.id===id)p.phone=v.trim()});persist();render()}
+dEl.onchange=render;
+$("tpl").value=S.tpl||TPL0;
+$("tpl").oninput=function(){S.tpl=this.value;persist();var a=$("absBox");render2()};
+function render2(){var sc=window.scrollY;var f=document.activeElement;render();window.scrollTo(0,sc)}
+$("resetTpl").onclick=function(){S.tpl=TPL0;$("tpl").value=TPL0;persist();render()};
+$("addP").onclick=function(){var n=$("newName").value.trim();if(!n)return;S.players.push({id:"p"+(S.next++),name:n,g:cur,phone:""});$("newName").value="";persist();render()};
+$("save").onclick=function(){var b=new Blob([JSON.stringify(S)],{type:"application/json"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="attendance-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove()};
+$("restoreBtn").onclick=function(){$("file").click()};
+$("file").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d.players||!d.att)throw 0;if(confirm("هيتبدل كل اللي على الجهاز بالنسخة دي. متأكد؟")){S=d;persist();$("tpl").value=S.tpl||TPL0;render()}}catch(e){alert("الملف ده مش نسخة صحيحة")}};r.readAsText(f);this.value=""};
+render();
+</script>
+</body>
+</html>
